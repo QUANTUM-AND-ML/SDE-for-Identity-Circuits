@@ -12,10 +12,18 @@ A deep learning project for generating **Parameterized Quantum Circuits (PQC)** 
 - **✅ Automatic Verification**: Mathematical identity verification and QASM export of generated circuits
 
 ### Supported Operations
-- **Single-Qubit Gates**: H, X, Y, Z, S, T, SX gates and their conjugates
-- **Two-Qubit Gates**: CNOT, CZ, CY, SWAP operations
-- **Complex Patterns**: Multi-control operations, entangling patterns, rotation cascades
+**Dataset Generation Uses (All Qubit Counts):**
+- **Single-Qubit Gates**: H, X, Y, Z, S, S† (Clifford group gates)
+- **Two-Qubit Gates**: CNOT (controlled-X) - primary entangling gate
+
+**Circuit Encoder Also Supports:**
+- **Parametric Gates**: RX, RY, RZ (rotation gates), U3 (universal single-qubit gate)
+- **Additional Two-Qubit Gates**: CZ (controlled-Z), SWAP operations
+- **Extended Gates**: T, T†, SX, SX† for future extensibility
+
+**Construction Patterns:**
 - **Identity Construction**: Self-inverse pairs, block-inverse patterns, conjugation methods
+- **Complex Structures**: Multi-qubit entangling patterns, Clifford group combinations
 
 ## 📋 Requirements
 
@@ -70,13 +78,13 @@ Interactive menu allows you to choose:
 
 #### Generate Specific Qubit Counts
 ```bash
-# 4-qubit circuits (using Clifford construction)
+# 4-qubit circuits (using Clifford group gates: H,X,Y,Z,S,S†,CNOT)
 python cllifford_bak.py
 
-# 5-qubit circuits
+# 5-qubit circuits (same gate set as 4-qubit)
 python generate_5qubit_identity_dataset.py
 
-# 6-qubit circuits
+# 6-qubit circuits (same gate set as 4-qubit) 
 python generate_6qubit_identity_dataset.py
 ```
 
@@ -178,9 +186,9 @@ sde_update_v1/
 │
 ├── 📊 Dataset Generation
 │   ├── generate_all_datasets.py          # Interactive dataset generator
-│   ├── cllifford_bak.py                  # 4-qubit Clifford circuits
-│   ├── generate_5qubit_identity_dataset.py # 5-qubit circuit generation
-│   └── generate_6qubit_identity_dataset.py # 6-qubit circuit generation
+│   ├── cllifford_bak.py                  # 4-qubit Clifford group circuits
+│   ├── generate_5qubit_identity_dataset.py # 5-qubit circuit generation (same gates)
+│   └── generate_6qubit_identity_dataset.py # 6-qubit circuit generation (same gates)
 │
 ├── 🔍 Verification & Analysis
 │   ├── check_identity.py                 # Quick identity verification
@@ -232,9 +240,9 @@ sde_update_v1/
 ## 📊 Performance Metrics
 
 ### Dataset Sizes
-- **4-Qubit**: ~10,000 circuits → ~4,000 verified identities
-- **5-Qubit**: ~30,000 circuits → ~2,600 verified identities  
-- **6-Qubit**: ~60,000 circuits → ~2,500 verified identities
+- **4-Qubit**: 10,000 circuits (Clifford group: H,X,Y,Z,S,S†,CNOT)
+- **5-Qubit**: 30,000 circuits (Same gate set: H,X,Y,Z,S,S†,CNOT)  
+- **6-Qubit**: 60,000 circuits (Same gate set: H,X,Y,Z,S,S†,CNOT)
 
 ### Success Rates
 - Typical identity verification success rate: 25-40%
