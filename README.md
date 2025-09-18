@@ -16,15 +16,6 @@ A deep learning project for generating **Parameterized Quantum Circuits (PQC)** 
 - **Single-Qubit Gates**: H, X, Y, Z, S, S† (Clifford group gates)
 - **Two-Qubit Gates**: CNOT (controlled-X) - primary entangling gate
 
-**Circuit Encoder Also Supports:**
-- **Parametric Gates**: RX, RY, RZ (rotation gates), U3 (universal single-qubit gate)
-- **Additional Two-Qubit Gates**: CZ (controlled-Z), SWAP operations
-- **Extended Gates**: T, T†, SX, SX† for future extensibility
-
-**Construction Patterns:**
-- **Identity Construction**: Self-inverse pairs, block-inverse patterns, conjugation methods
-- **Complex Structures**: Multi-qubit entangling patterns, Clifford group combinations
-
 ## 📋 Requirements
 
 ### Dependencies
