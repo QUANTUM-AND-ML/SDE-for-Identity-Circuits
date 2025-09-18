@@ -1,12 +1,9 @@
 #!/usr/bin/env python3
 """
-通用PQC电路可视化程序
-支持任意比特数的量子电路可视化，提供两种模式：
-1. 按文件编号指定可视化
-2. 随机可视化10个电路
-
-作者: AI Assistant
-日期: 2025年9月
+Universal PQC Circuit Visualizer
+Supports quantum circuit visualization for any number of qubits, providing two modes:
+1. Specify visualization by file number
+2. Randomly visualize 10 circuits
 """
 
 import os
@@ -19,38 +16,38 @@ from matplotlib.patches import Rectangle, Circle, FancyBboxPatch
 import matplotlib.patches as mpatches
 import matplotlib
 
-# 设置字体，避免中文显示问题
+# Set fonts to avoid Chinese display issues
 try:
     matplotlib.rcParams['font.sans-serif'] = ['SimHei', 'DejaVu Sans', 'Arial Unicode MS']
     matplotlib.rcParams['axes.unicode_minus'] = False
 except:
-    # 如果没有中文字体，使用英文标题
+    # If no Chinese fonts, use English titles
     pass
 from typing import List, Dict, Tuple, Optional
 import json
 
 
 class QASMParser:
-    """QASM文件解析器"""
+    """QASM file parser"""
     
     def __init__(self):
         self.qubit_count = 0
         self.gates = []
         
     def parse_qasm_file(self, file_path: str) -> Dict:
-        """解析QASM文件并返回电路信息"""
+        """Parse QASM file and return circuit information"""
         try:
             with open(file_path, 'r', encoding='utf-8') as f:
                 content = f.read()
             
-            # 提取量子比特数
+            # Extract qubit count
             qreg_match = re.search(r'qreg\s+q\[(\d+)\]', content)
             if qreg_match:
                 self.qubit_count = int(qreg_match.group(1))
             else:
-                raise ValueError("无法找到量子寄存器定义")
+                raise ValueError("Cannot find quantum register definition")
             
-            # 解析量子门
+            # Parse quantum gates
             self.gates = []
             lines = content.strip().split('\n')
             
@@ -69,14 +66,14 @@ class QASMParser:
             }
             
         except Exception as e:
-            print(f"解析文件 {file_path} 时出错: {e}")
+            print(f"Error parsing file {file_path}: {e}")
             return None
     
     def _parse_gate_line(self, line: str) -> Optional[Dict]:
-        """解析单行量子门操作"""
+        """Parse single-line quantum gate operations"""
         line = line.rstrip(';')
         
-        # 单比特门: h q[0], x q[1], y q[2], z q[3], s q[0], sdg q[1]
+        # Single-qubit gates: h q[0], x q[1], y q[2], z q[3], s q[0], sdg q[1]
         single_qubit_pattern = r'(h|x|y|z|s|sdg)\s+q\[(\d+)\]'
         match = re.match(single_qubit_pattern, line)
         if match:
@@ -87,7 +84,7 @@ class QASMParser:
                 'qubits': [int(qubit)]
             }
         
-        # 双比特门: cx q[0],q[1]
+        # Two-qubit gates: cx q[0],q[1]
         two_qubit_pattern = r'(cx|cz|cy)\s+q\[(\d+)\],q\[(\d+)\]'
         match = re.match(two_qubit_pattern, line)
         if match:
@@ -102,41 +99,41 @@ class QASMParser:
 
 
 class CircuitVisualizer:
-    """量子电路可视化器"""
+    """Quantum circuit visualizer"""
     
     def __init__(self):
         self.colors = {
-            'h': '#FF6B6B',      # 红色 - Hadamard
-            'x': '#4ECDC4',      # 青色 - Pauli-X
-            'y': '#45B7D1',      # 蓝色 - Pauli-Y  
-            'z': '#96CEB4',      # 绿色 - Pauli-Z
-            's': '#FFEAA7',      # 黄色 - S门
-            'sdg': '#DDA0DD',    # 紫色 - S†门
-            'cx': '#FF7675',     # 珊瑚色 - CNOT
-            'cz': '#74B9FF',     # 浅蓝色 - CZ门
-            'cy': '#00B894'      # 青绿色 - CY门
+            'h': '#FF6B6B',      # Red - Hadamard
+            'x': '#4ECDC4',      # Cyan - Pauli-X
+            'y': '#45B7D1',      # Blue - Pauli-Y  
+            'z': '#96CEB4',      # Green - Pauli-Z
+            's': '#FFEAA7',      # Yellow - S gate
+            'sdg': '#DDA0DD',    # Purple - S† gate
+            'cx': '#FF7675',     # Coral - CNOT
+            'cz': '#74B9FF',     # Light blue - CZ gate
+            'cy': '#00B894'      # Cyan green - CY gate
         }
         
     def visualize_circuit(self, circuit_info: Dict, save_path: Optional[str] = None, show: bool = True):
-        """可视化量子电路"""
+        """Visualize quantum circuit"""
         if not circuit_info:
-            print("电路信息为空，无法可视化")
+            print("Circuit information is empty, cannot visualize")
             return
             
         qubit_count = circuit_info['qubit_count']
         gates = circuit_info['gates']
         file_name = os.path.basename(circuit_info['file_path'])
         
-        # 创建图形
+        # Create figure
         fig, ax = plt.subplots(figsize=(max(12, len(gates) * 0.8), max(6, qubit_count * 0.8)))
         
-        # 计算门位置以便绘制分段线
-        gate_positions = {}  # 记录每个量子比特上的门位置
-        all_gate_positions = []  # 记录所有门的位置信息
+        # Calculate gate positions for drawing segmented lines
+        gate_positions = {}  # Record gate positions for each qubit
+        all_gate_positions = []  # Record position information for all gates
         for i in range(qubit_count):
             gate_positions[i] = 0
             
-        # 先计算所有门的位置
+        # First calculate positions for all gates
         for gate_idx, gate in enumerate(gates):
             if gate['type'] == 'single':
                 qubit = gate['qubits'][0]
@@ -157,11 +154,11 @@ class CircuitVisualizer:
                 gate_positions[control] = x + 1
                 gate_positions[target] = x + 1
         
-        # 绘制分段的量子比特线（避开门的区域）
+        # Draw segmented qubit lines (avoiding gate areas)
         max_x = max([max(gate_positions.values()) for _ in range(qubit_count)]) if gate_positions else 1
         self._draw_segmented_qubit_lines(ax, qubit_count, all_gate_positions, max_x)
         
-        # 重置门位置计数器并绘制门
+        # Reset gate position counters and draw gates
         for i in range(qubit_count):
             gate_positions[i] = 0
             
@@ -171,31 +168,31 @@ class CircuitVisualizer:
             elif gate['type'] == 'two':
                 self._draw_two_gate(ax, gate, gate_positions, qubit_count)
         
-        # 设置图形属性
+        # Set figure properties
         ax.set_xlim(-1, max([max(gate_positions.values()) for _ in range(qubit_count)]) + 1)
         ax.set_ylim(-0.5, qubit_count - 0.5)
         ax.set_aspect('equal')
         
-        # 设置标题，如果中文字体不可用则使用英文
+        # Set title, use English if Chinese fonts not available
         try:
-            title = f'量子电路可视化: {file_name}\n量子比特数: {qubit_count}, 门操作数: {len(gates)}'
+            title = f'Quantum Circuit Visualization: {file_name}\nQubits: {qubit_count}, Gates: {len(gates)}'
             ax.set_title(title, fontsize=14, pad=20)
         except:
             title = f'Quantum Circuit Visualization: {file_name}\nQubits: {qubit_count}, Gates: {len(gates)}'
             ax.set_title(title, fontsize=14, pad=20)
         
-        # 移除坐标轴
+        # Remove coordinate axes
         ax.set_xticks([])
         ax.set_yticks([])
         
-        # 添加图例
+        # Add legend
         self._add_legend(ax)
         
         plt.tight_layout()
         
         if save_path:
             plt.savefig(save_path, dpi=300, bbox_inches='tight')
-            print(f"电路图已保存到: {save_path}")
+            print(f"Circuit diagram saved to: {save_path}")
         
         if show:
             plt.show()
@@ -203,12 +200,12 @@ class CircuitVisualizer:
             plt.close()
     
     def _draw_segmented_qubit_lines(self, ax, qubit_count, all_gate_positions, max_x):
-        """绘制分段的量子比特线，避开门的位置"""
+        """Draw segmented qubit lines, avoiding gate positions"""
         for i in range(qubit_count):
             y = qubit_count - 1 - i
             ax.text(-0.5, y, f'q[{i}]', fontsize=12, ha='right', va='center')
             
-            # 收集这条线上的门位置
+            # Collect gate positions on this line
             gate_x_positions = []
             for gate_pos in all_gate_positions:
                 if gate_pos['type'] == 'single' and gate_pos['y'] == y:
@@ -219,58 +216,58 @@ class CircuitVisualizer:
             
             gate_x_positions = sorted(set(gate_x_positions))
             
-            # 绘制分段线
+            # Draw segmented lines
             current_x = -0.3
             for gate_x in gate_x_positions:
-                # 画到门之前的线段
+                # Draw line segment before the gate
                 if current_x < gate_x - 0.4:
                     ax.plot([current_x, gate_x - 0.4], [y, y], 'k-', linewidth=1.5)
-                # 跳过门的区域
+                # Skip gate area
                 current_x = gate_x + 0.4
             
-            # 画最后一段线
+            # Draw the last line segment
             if current_x < max_x + 0.5:
                 ax.plot([current_x, max_x + 0.5], [y, y], 'k-', linewidth=1.5)
     
     def _draw_single_gate(self, ax, gate, gate_positions, qubit_count):
-        """绘制单比特门"""
+        """Draw single-qubit gate"""
         qubit = gate['qubits'][0]
         gate_name = gate['gate']
         
         x = gate_positions[qubit]
         y = qubit_count - 1 - qubit
         
-        # 绘制门的方框 - 增大尺寸，添加白色边框
+        # Draw gate box - increase size, add white border
         color = self.colors.get(gate_name, '#CCCCCC')
         
-        # 白色背景，增加对比度
+        # White background for better contrast
         bg_rect = FancyBboxPatch((x - 0.35, y - 0.2), 0.7, 0.4,
                                 boxstyle="round,pad=0.03",
                                 facecolor='white', edgecolor='black', linewidth=2)
         ax.add_patch(bg_rect)
         
-        # 彩色门框
+        # Colored gate frame
         gate_rect = FancyBboxPatch((x - 0.32, y - 0.17), 0.64, 0.34,
                                   boxstyle="round,pad=0.02",
                                   facecolor=color, edgecolor='black', linewidth=1.5, alpha=0.8)
         ax.add_patch(gate_rect)
         
-        # 添加门标签 - 使用ASCII兼容字符，增大字体
+        # Add gate label - use ASCII compatible characters, increase font size
         if gate_name == 'sdg':
-            label = 'S+'  # 使用S+代替S†，避免字体兼容性问题
+            label = 'S+'  # Use S+ instead of S† to avoid font compatibility issues
         else:
             label = gate_name.upper()
         ax.text(x, y, label, ha='center', va='center', fontsize=14, fontweight='bold', color='black')
         
-        # 更新位置
+        # Update position
         gate_positions[qubit] += 1
     
     def _draw_two_gate(self, ax, gate, gate_positions, qubit_count):
-        """绘制双比特门"""
+        """Draw two-qubit gate"""
         control, target = gate['qubits']
         gate_name = gate['gate']
         
-        # 确保两个量子比特在同一列
+        # Ensure both qubits are in the same column
         max_pos = max(gate_positions[control], gate_positions[target])
         x = max_pos
         
@@ -278,36 +275,36 @@ class CircuitVisualizer:
         target_y = qubit_count - 1 - target
         
         if gate_name == 'cx':
-            # CNOT门：控制比特画圆点，目标比特画⊕
-            # 连接线 - 先画，避免被门覆盖，使用浅灰色
+            # CNOT gate: draw control qubit as dot, target qubit as ⊕
+            # Connection line - draw first to avoid being covered by gates, use light gray
             ax.plot([x, x], [min(control_y, target_y), max(control_y, target_y)], 
                    color='gray', linewidth=2.5, alpha=0.6)
             
-            # 控制比特 - 增大尺寸，添加白色边框
+            # Control qubit - increase size, add white border
             control_bg = Circle((x, control_y), 0.15, facecolor='white', edgecolor='black', linewidth=2)
             ax.add_patch(control_bg)
             control_circle = Circle((x, control_y), 0.12, facecolor='black', edgecolor='black')
             ax.add_patch(control_circle)
             
-            # 目标比特 - 增大尺寸，更清晰的⊕符号
+            # Target qubit - increase size, clearer ⊕ symbol
             target_bg = Circle((x, target_y), 0.22, facecolor='white', edgecolor='black', linewidth=2)
             ax.add_patch(target_bg)
             target_circle = Circle((x, target_y), 0.18, facecolor='white', 
                                  edgecolor='black', linewidth=2)
             ax.add_patch(target_circle)
-            # ⊕符号
+            # ⊕ symbol
             ax.plot([x - 0.12, x + 0.12], [target_y, target_y], 'k-', linewidth=3)
             ax.plot([x, x], [target_y - 0.12, target_y + 0.12], 'k-', linewidth=3)
         
-        else:  # cz, cy等其他双比特门
-            # 连接线 - 使用浅灰色
+        else:  # cz, cy and other two-qubit gates
+            # Connection line - use light gray
             ax.plot([x, x], [min(control_y, target_y), max(control_y, target_y)], 
                    color='gray', linewidth=2.5, alpha=0.6)
             
-            # 两个比特都画方框 - 增大尺寸，添加背景
+            # Draw both qubits as boxes - increase size, add background
             color = self.colors.get(gate_name, '#CCCCCC')
             
-            # 控制比特
+            # Control qubit
             bg1 = FancyBboxPatch((x - 0.2, control_y - 0.15), 0.4, 0.3,
                                 boxstyle="round,pad=0.03",
                                 facecolor='white', edgecolor='black', linewidth=2)
@@ -319,7 +316,7 @@ class CircuitVisualizer:
             ax.text(x, control_y, gate_name.upper(), ha='center', va='center', 
                    fontsize=11, fontweight='bold', color='black')
             
-            # 目标比特
+            # Target qubit
             bg2 = FancyBboxPatch((x - 0.2, target_y - 0.15), 0.4, 0.3,
                                 boxstyle="round,pad=0.03",
                                 facecolor='white', edgecolor='black', linewidth=2)
@@ -331,17 +328,17 @@ class CircuitVisualizer:
             ax.text(x, target_y, gate_name.upper(), ha='center', va='center', 
                    fontsize=11, fontweight='bold', color='black')
         
-        # 更新位置
+        # Update positions
         gate_positions[control] = x + 1
         gate_positions[target] = x + 1
     
     def _add_legend(self, ax):
-        """添加图例"""
+        """Add legend"""
         legend_elements = []
         for gate, color in self.colors.items():
-            # 使用ASCII兼容字符，避免字体问题
+            # Use ASCII compatible characters to avoid font issues
             if gate == 'sdg':
-                label = 'S+'  # 使用S+代替S†
+                label = 'S+'  # Use S+ instead of S†
             else:
                 label = gate.upper()
             legend_elements.append(mpatches.Patch(color=color, label=label))
@@ -350,17 +347,17 @@ class CircuitVisualizer:
 
 
 class DatasetExplorer:
-    """数据集探索器"""
+    """Dataset explorer"""
     
     def __init__(self, base_dir: str = "."):
         self.base_dir = base_dir
         self.dataset_dirs = self._find_dataset_directories()
         
     def _find_dataset_directories(self) -> Dict[str, str]:
-        """查找所有数据集目录"""
+        """Find all dataset directories"""
         dirs = {}
         
-        # 查找不同比特数的数据集
+        # Find datasets with different qubit counts
         patterns = [
             'filtered_identity_results_*qubit',
             'identity_qasm*',
@@ -373,7 +370,7 @@ class DatasetExplorer:
             for dir_path in found_dirs:
                 if os.path.isdir(dir_path):
                     dir_name = os.path.basename(dir_path)
-                    # 提取比特数信息
+                    # Extract qubit count information
                     qubit_match = re.search(r'(\d+)qubit', dir_name)
                     if qubit_match:
                         qubit_num = qubit_match.group(1)
@@ -385,16 +382,16 @@ class DatasetExplorer:
         return dirs
     
     def list_available_datasets(self):
-        """列出可用的数据集"""
-        print("=== 可用的数据集 ===")
+        """List available datasets"""
+        print("=== Available Datasets ===")
         for i, (key, path) in enumerate(self.dataset_dirs.items(), 1):
             qasm_files = glob.glob(os.path.join(path, "*.qasm"))
-            print(f"{i}. {key}: {len(qasm_files)} 个电路文件")
-            print(f"   路径: {path}")
+            print(f"{i}. {key}: {len(qasm_files)} circuit files")
+            print(f"   Path: {path}")
         print()
     
     def get_qasm_files(self, dataset_key: str) -> List[str]:
-        """获取指定数据集的所有QASM文件"""
+        """Get all QASM files for specified dataset"""
         if dataset_key not in self.dataset_dirs:
             return []
         
@@ -403,64 +400,64 @@ class DatasetExplorer:
 
 
 def main():
-    """主函数"""
-    parser = argparse.ArgumentParser(description='通用PQC电路可视化程序')
+    """Main function"""
+    parser = argparse.ArgumentParser(description='Universal PQC Circuit Visualizer')
     parser.add_argument('--mode', choices=['specific', 'random'], default='interactive',
-                       help='可视化模式: specific(指定文件) 或 random(随机10个)')
-    parser.add_argument('--dataset', type=str, help='数据集名称(如: 4qubit, 5qubit)')
-    parser.add_argument('--file_number', type=int, help='指定可视化的文件编号')
+                       help='Visualization mode: specific (specify file) or random (random 10 circuits)')
+    parser.add_argument('--dataset', type=str, help='Dataset name (e.g., 4qubit, 5qubit)')
+    parser.add_argument('--file_number', type=int, help='File number to visualize')
     parser.add_argument('--output_dir', type=str, default='circuit_visualizations',
-                       help='输出目录路径')
+                       help='Output directory path')
     
     args = parser.parse_args()
     
-    # 创建输出目录
+    # Create output directory
     os.makedirs(args.output_dir, exist_ok=True)
     
-    # 初始化组件
+    # Initialize components
     explorer = DatasetExplorer()
     parser_obj = QASMParser()
     visualizer = CircuitVisualizer()
     
-    print("=== 通用PQC电路可视化程序 ===")
-    print("支持任意比特数的量子电路可视化\n")
+    print("=== Universal PQC Circuit Visualizer ===")
+    print("Supports quantum circuit visualization for any number of qubits\n")
     
-    # 交互式模式
+    # Interactive mode
     if args.mode == 'interactive' or not args.dataset:
         while True:
             explorer.list_available_datasets()
             
-            print("请选择操作:")
-            print("1. 按文件编号可视化指定电路")
-            print("2. 随机可视化10个电路")
-            print("3. 退出程序")
+            print("Please select operation:")
+            print("1. Visualize specified circuit by file number")
+            print("2. Randomly visualize 10 circuits")
+            print("3. Exit program")
             
             try:
-                choice = input("\n请输入选择 (1-3): ").strip()
+                choice = input("\nPlease enter your choice (1-3): ").strip()
                 
                 if choice == '3':
-                    print("程序退出。")
+                    print("Program exited.")
                     break
                 elif choice in ['1', '2']:
-                    # 选择数据集
+                    # Select dataset
                     datasets = list(explorer.dataset_dirs.keys())
-                    print(f"\n请选择数据集 (1-{len(datasets)}):")
+                    print(f"\nPlease select dataset (1-{len(datasets)}):")
                     for i, dataset in enumerate(datasets, 1):
                         print(f"{i}. {dataset}")
                     
-                    dataset_choice = int(input("数据集编号: ")) - 1
+                    dataset_choice = int(input("Dataset number: ")) - 1
                     if 0 <= dataset_choice < len(datasets):
                         selected_dataset = datasets[dataset_choice]
                         qasm_files = explorer.get_qasm_files(selected_dataset)
                         
                         if not qasm_files:
-                            print("该数据集中没有找到QASM文件。")
+                            print("No QASM files found in this dataset.")
                             continue
                         
                         if choice == '1':
-                            # 指定文件可视化
-                            print(f"\n数据集 {selected_dataset} 包含 {len(qasm_files)} 个文件")
-                            file_num = int(input("请输入文件编号 (1-{}): ".format(len(qasm_files))))
+                            # Specific file visualization
+                            print(f"\nDataset {selected_dataset} contains {len(qasm_files)} files")
+                            file_num = int(input("Please enter file number (1-{}): ".format(len(qasm_files))))
                             
                             if 1 <= file_num <= len(qasm_files):
                                 selected_file = qasm_files[file_num - 1]
@@ -471,11 +468,11 @@ def main():
                                                              f"{selected_dataset}_circuit_{file_num}.png")
                                     visualizer.visualize_circuit(circuit_info, output_path)
                             else:
-                                print("无效的文件编号。")
+                                print("Invalid file number.")
                         
                         elif choice == '2':
-                            # 随机可视化10个
-                            print(f"\n正在从数据集 {selected_dataset} 随机选择10个电路进行可视化...")
+                            # Random visualization of 10 circuits
+                            print(f"\nRandomly selecting 10 circuits from dataset {selected_dataset} for visualization...")
                             random_files = random.sample(qasm_files, min(10, len(qasm_files)))
                             
                             for i, file_path in enumerate(random_files, 1):
@@ -485,23 +482,23 @@ def main():
                                                              f"{selected_dataset}_random_{i}.png")
                                     visualizer.visualize_circuit(circuit_info, output_path, show=False)
                             
-                            print(f"完成！已生成 {len(random_files)} 个电路可视化图像。")
+                            print(f"Complete! Generated {len(random_files)} circuit visualization images.")
                     else:
-                        print("无效的数据集选择。")
+                        print("Invalid dataset selection.")
                 else:
-                    print("无效的选择，请重新输入。")
+                    print("Invalid selection, please re-enter.")
                     
             except (ValueError, KeyboardInterrupt):
-                print("\n程序中断。")
+                print("\nProgram interrupted.")
                 break
             except Exception as e:
-                print(f"发生错误: {e}")
+                print(f"Error occurred: {e}")
     
-    # 命令行模式
+    # Command line mode
     else:
         qasm_files = explorer.get_qasm_files(args.dataset)
         if not qasm_files:
-            print(f"未找到数据集: {args.dataset}")
+            print(f"Dataset not found: {args.dataset}")
             return
         
         if args.mode == 'specific' and args.file_number:

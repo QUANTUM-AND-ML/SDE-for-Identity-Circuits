@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 """
-PQC量子电路单位阵筛选器 (PQC Identity Matrix Filter)
+PQC Quantum Circuit Identity Matrix Filter
 
-这个脚本用于筛选出推理后成功生成单位阵的Post-Quantum Cryptography (PQC)量子电路。
-它能够批量处理大量QASM电路文件，验证它们是否实现了单位变换，并生成详细的统计报告。
+This script filters out Post-Quantum Cryptography (PQC) quantum circuits that successfully generate identity matrices after inference.
+It can batch process large numbers of QASM circuit files, verify if they implement identity transformations, and generate detailed statistical reports.
 
-功能特性:
-1. 批量验证QASM电路是否为单位阵
-2. 生成详细的统计分析报告
-3. 保存成功的单位阵电路到专门目录
-4. 支持多线程并行处理提高效率
-5. 提供可视化结果和性能分析
+Features:
+1. Batch verification of QASM circuits for identity matrices
+2. Generate detailed statistical analysis reports
+3. Save successful identity circuits to dedicated directory
+4. Support multi-threaded parallel processing for efficiency
+5. Provide visualization results and performance analysis
 
-使用方法:
+Usage:
 python pqc_identity_filter.py --input_dir ./score_network/generated_identity_qasm --output_dir ./filtered_identity_circuits
 """
 
@@ -32,33 +32,33 @@ from typing import List, Dict, Tuple, Optional
 import matplotlib.pyplot as plt
 import seaborn as sns
 
-# 导入现有的验证函数
+# Import existing verification functions
 from check_identity import is_identity_circuit, check_identity_from_file
 
 
 class PQCIdentityFilter:
-    """PQC量子电路单位阵筛选器主类"""
+    """Main class for PQC quantum circuit identity matrix filter"""
     
     def __init__(self, input_dir: str, output_dir: str = "filtered_identity_circuits", 
                  parallel_workers: int = None, verbose: bool = True):
         """
-        初始化筛选器
+        Initialize the filter
         
         Args:
-            input_dir: 输入的QASM电路目录
-            output_dir: 输出的筛选结果目录
-            parallel_workers: 并行处理线程数（None表示自动检测）
-            verbose: 是否输出详细信息
+            input_dir: Input QASM circuit directory
+            output_dir: Output filtered results directory
+            parallel_workers: Number of parallel processing threads (None for auto-detection)
+            verbose: Whether to output detailed information
         """
         self.input_dir = Path(input_dir)
         self.output_dir = Path(output_dir)
         self.parallel_workers = parallel_workers or min(32, os.cpu_count() + 4)
         self.verbose = verbose
         
-        # 创建输出目录结构
+        # Create output directory structure
         self.setup_output_directories()
         
-        # 统计数据
+        # Statistical data
         self.stats = {
             'total_circuits': 0,
             'identity_circuits': 0,
@@ -72,13 +72,13 @@ class PQCIdentityFilter:
             'error_details': []
         }
         
-        # 结果存储
-        self.identity_circuits = []      # 成功的单位阵电路
-        self.non_identity_circuits = []  # 非单位阵电路
-        self.error_circuits = []         # 处理出错的电路
+        # Result storage
+        self.identity_circuits = []      # Successful identity circuits
+        self.non_identity_circuits = []  # Non-identity circuits
+        self.error_circuits = []         # Error circuits
         
     def setup_output_directories(self):
-        """设置输出目录结构"""
+        """Set up output directory structure"""
         directories = [
             self.output_dir,
             self.output_dir / "successful_identity_circuits",
@@ -91,23 +91,23 @@ class PQCIdentityFilter:
             directory.mkdir(parents=True, exist_ok=True)
             
         if self.verbose:
-            print(f"✅ 输出目录结构已创建: {self.output_dir}")
+            print(f"✅ Output directory structure created: {self.output_dir}")
     
     def get_qasm_files(self) -> List[Path]:
-        """获取所有QASM文件列表"""
+        """Get list of all QASM files"""
         qasm_files = list(self.input_dir.glob("*.qasm"))
         
         if not qasm_files:
-            print(f"⚠️  在目录 {self.input_dir} 中未找到QASM文件")
+            print(f"⚠️  No QASM files found in directory {self.input_dir}")
             return []
             
         if self.verbose:
-            print(f"📁 找到 {len(qasm_files)} 个QASM文件")
+            print(f"📁 Found {len(qasm_files)} QASM files")
             
         return sorted(qasm_files)
     
     def analyze_circuit_structure(self, qasm_file: Path) -> Dict:
-        """分析单个电路的结构特征"""
+        """Analyze structural characteristics of a single circuit"""
         try:
             with open(qasm_file, 'r', encoding='utf-8') as f:
                 content = f.read()
@@ -610,31 +610,31 @@ class PQCIdentityFilter:
         plt.close()
     
     def run_filter(self) -> Dict:
-        """运行完整的筛选流程"""
-        print("🚀 启动PQC量子电路单位阵筛选器")
-        print(f"📂 输入目录: {self.input_dir}")
-        print(f"📁 输出目录: {self.output_dir}")
+        """Run complete filtering process"""
+        print("🚀 Starting PQC quantum circuit identity matrix filter")
+        print(f"📂 Input directory: {self.input_dir}")
+        print(f"📁 Output directory: {self.output_dir}")
         
-        # 1. 获取QASM文件列表
+        # 1. Get QASM file list
         qasm_files = self.get_qasm_files()
         if not qasm_files:
-            print("❌ 未找到QASM文件，退出程序")
+            print("❌ No QASM files found, exiting program")
             return {}
         
-        # 2. 并行筛选电路
+        # 2. Parallel circuit filtering
         self.filter_circuits_parallel(qasm_files)
         
-        # 3. 保存成功的电路
+        # 3. Save successful circuits
         if self.identity_circuits:
             self.save_successful_circuits()
         
-        # 4. 生成详细报告
+        # 4. Generate detailed report
         self.generate_detailed_report()
         
-        # 5. 创建可视化图表
+        # 5. Create visualization charts
         self.create_visualizations()
         
-        # 6. 更新todo状态
+        # 6. Update todo status
         self.update_todos()
         
         return {
@@ -652,22 +652,22 @@ class PQCIdentityFilter:
 
 
 def main():
-    """主函数"""
-    parser = argparse.ArgumentParser(description="PQC量子电路单位阵筛选器")
+    """Main function"""
+    parser = argparse.ArgumentParser(description="PQC Quantum Circuit Identity Matrix Filter")
     parser.add_argument("--input_dir", type=str, 
                        default="./score_network/generated_identity_qasm",
-                       help="输入的QASM电路目录")
+                       help="Input QASM circuit directory")
     parser.add_argument("--output_dir", type=str, 
                        default="./filtered_identity_circuits",
-                       help="输出的筛选结果目录")
+                       help="Output filtered results directory")
     parser.add_argument("--workers", type=int, default=None,
-                       help="并行处理线程数（默认自动检测）")
+                       help="Number of parallel processing threads (default: auto-detect)")
     parser.add_argument("--quiet", action="store_true",
-                       help="静默模式，减少输出信息")
+                       help="Quiet mode, reduce output information")
     
     args = parser.parse_args()
     
-    # 创建筛选器实例
+    # Create filter instance
     filter_instance = PQCIdentityFilter(
         input_dir=args.input_dir,
         output_dir=args.output_dir,
@@ -675,14 +675,14 @@ def main():
         verbose=not args.quiet
     )
     
-    # 运行筛选流程
+    # Run filtering process
     results = filter_instance.run_filter()
     
     if results:
-        print("✅ PQC量子电路单位阵筛选完成！")
+        print("✅ PQC quantum circuit identity matrix filtering completed!")
         return results
     else:
-        print("❌ 筛选过程中发生错误")
+        print("❌ Error occurred during filtering process")
         return None
 
 

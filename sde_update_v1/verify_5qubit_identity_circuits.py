@@ -149,45 +149,48 @@ def verify_all_circuits(circuit_dir: str = "identity_qasm_5"):
     print(f"📄 Report file: {report_file}")
     
     if failed_count > 0:
-        print(f"\n🔍 错误类型统计:")
+        print(f"\n🔍 Error type statistics:")
         for error_type, count in error_summary.items():
             percentage = (count / failed_count) * 100
             print(f"  • {error_type}: {count} ({percentage:.1f}%)")
         
-        print(f"\n⚠️  前10个失败文件:")
+        print(f"\n⚠️  First 10 failed files:")
         for i, failed_file in enumerate(failed_files[:10]):
             print(f"  {i+1:2d}. {failed_file['filename']} - {failed_file['error']}")
         
         if len(failed_files) > 10:
-            print(f"     ... 还有 {len(failed_files)-10} 个失败文件")
+            print(f"     ... and {len(failed_files)-10} more failed files")
     else:
-        print(f"\n🎉 所有电路都完美通过验证！")
-        print(f"🔬 每个电路都严格等于单位矩阵（5比特系统：32×32单位矩阵）")
+        print(f"\n🎉 All circuits passed verification perfectly!")
+        print(f"🔬 Every circuit is strictly equal to identity matrix (5-qubit system: 32×32 identity matrix)")
     
     return report
 
 def main():
-    """主函数"""
-    print("🔬 5比特恒等电路验证工具")
+    """Main function"""
+    print("🔬 5-Qubit Identity Circuit Verification Tool")
     print("=" * 70)
     
-    # 检查数据目录
+    # Check data directory
     circuit_dir = "identity_qasm_5"
     if not os.path.exists(circuit_dir):
-        print(f"❌ 找不到电路目录: {circuit_dir}")
-        print("💡 请确保已经运行了 generate_5qubit_identity_dataset.py 生成数据")
+        print(f"❌ Cannot find circuit directory: {circuit_dir}")
+        print("💡 Please ensure you have run generate_5qubit_identity_dataset.py to generate data")
         return
     
-    # 执行验证
+    # Execute verification
     report = verify_all_circuits(circuit_dir)
     
     if report:
         success_rate = report['verification_info']['success_rate']
         if success_rate == 100.0:
-            print(f"\n🏆 验证结论：所有3万个5比特电路都是完美的单位矩阵！")
+            print(f"\n🏆 Verification conclusion: All 30,000 5-qubit circuits are perfect identity matrices!")
         elif success_rate >= 99.0:
-            print(f"\n✨ 验证结论：{success_rate:.2f}% 的电路是单位矩阵，质量极高！")
+            print(f"\n✨ Verification conclusion: {success_rate:.2f}% of circuits are identity matrices, extremely high quality!")
         elif success_rate >= 95.0:
-            print(f"\n👍 验证结论：{success_rate:.2f}% 的电路是单位矩阵，质量良好！")
+            print(f"\n👍 Verification conclusion: {success_rate:.2f}% of circuits are identity matrices, good quality!")
         else:
-            print(f"\n⚠️  验证结论：只有 {success_rate:.2f}% 的电路是单位矩阵，需要检查生成算法！"
+            print(f"\n⚠️  Verification conclusion: Only {success_rate:.2f}% of circuits are identity matrices, need to check generation algorithm!")
+
+if __name__ == "__main__":
+    main()
